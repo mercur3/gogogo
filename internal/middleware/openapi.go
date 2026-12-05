@@ -15,6 +15,8 @@ import (
 )
 
 const requestIdHeader string = "X-Request-ID"
+const forwardedForHeader string = "X-Forwarded-For"
+const dateHeader string = "Date"
 
 type RequestID struct{}
 
@@ -35,6 +37,13 @@ func TraceRequestMiddleware(f api.StrictHandlerFunc, operationID string) api.Str
 			span.SetAttributes(attribute.String("request.id", requestID))
 			span.SetAttributes(attribute.String("request.operation.id", operationID))
 			span.SetAttributes(attribute.Int("request.http.status", wrapper.statusCode))
+			span.SetAttributes(attribute.String("request.http.origin.ip", r.RemoteAddr))
+			span.SetAttributes(
+				attribute.String(
+					"request.http.origin.forwarded-ip",
+					r.Header.Get(forwardedForHeader),
+				),
+			)
 
 			span.SetAttributes(attribute.String("url.path", r.URL.Path))
 			span.SetAttributes(attribute.String("url.method", r.Method))

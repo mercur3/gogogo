@@ -16,7 +16,7 @@ type responseWriterWrapper struct {
 
 func (r *responseWriterWrapper) WriteHeader(statusCode int) {
 	r.statusCode = statusCode
-	r.ResponseWriter.Header().Set("Date", time.Now().Format(time.RFC3339))
+	r.ResponseWriter.Header().Set(dateHeader, time.Now().Format(time.RFC3339))
 	r.ResponseWriter.WriteHeader(statusCode)
 }
 
@@ -36,6 +36,13 @@ func TraceRequest(h http.Handler) http.Handler {
 			span.SetAttributes(attribute.Int("request.time-ms", int(time.Since(t).Milliseconds())))
 			span.SetAttributes(attribute.String("request.id", requestID))
 			span.SetAttributes(attribute.Int("request.http.status", wrapper.statusCode))
+			span.SetAttributes(attribute.String("request.http.origin.ip", r.RemoteAddr))
+			span.SetAttributes(
+				attribute.String(
+					"request.http.origin.forwarded-ip",
+					r.Header.Get(forwardedForHeader),
+				),
+			)
 
 			span.SetAttributes(attribute.String("url.path", r.URL.Path))
 			span.SetAttributes(attribute.String("url.method", r.Method))
